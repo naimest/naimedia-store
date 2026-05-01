@@ -961,12 +961,14 @@ window.openStockModal = async function (productId) {
   const selector = document.getElementById('stock-pool-selector');
   if (selector) {
     let opts = `<option value="shared">Shared Pool</option>`;
-    if (p.stock_type_1m === 'individual') opts += `<option value="1m">1 Month Pool</option>`;
-    if (p.stock_type_3m === 'individual') opts += `<option value="3m">3 Months Pool</option>`;
-    if (p.stock_type_6m === 'individual') opts += `<option value="6m">6 Months Pool</option>`;
-    if (p.stock_type_1y === 'individual') opts += `<option value="1y">1 Year Pool</option>`;
+    let hasIndividual = false;
+    if (p.stock_type_1m === 'individual') { opts += `<option value="1m">1 Month Pool</option>`; hasIndividual = true; }
+    if (p.stock_type_3m === 'individual') { opts += `<option value="3m">3 Months Pool</option>`; hasIndividual = true; }
+    if (p.stock_type_6m === 'individual') { opts += `<option value="6m">6 Months Pool</option>`; hasIndividual = true; }
+    if (p.stock_type_1y === 'individual') { opts += `<option value="1y">1 Year Pool</option>`; hasIndividual = true; }
     selector.innerHTML = opts;
     selector.value = 'shared';
+    selector.style.display = hasIndividual ? 'inline-block' : 'none';
   }
 
   document.getElementById('stock-modal-overlay').classList.add('open');
@@ -990,11 +992,11 @@ async function renderStockItems() {
     tbody.innerHTML = items.length === 0
       ? `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:1.5rem;">No stock added yet.</td></tr>`
       : items.map(item => `
-          <tr>
+          <tr style="${item.is_used ? 'opacity:.6;' : ''}">
             <td style="font-family:monospace;font-size:.82rem;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${item.content}">${item.content}</td>
             <td><span style="color:${item.is_used ? 'var(--danger)' : 'var(--accent)'};font-weight:600;">${item.is_used ? 'Used' : 'Available'}</span></td>
             <td style="color:var(--text-muted);font-size:.82rem;">${item.is_used ? new Date(item.used_at).toLocaleDateString() : '—'}</td>
-            <td>${!item.is_used ? `<button class="btn btn-danger btn-sm" onclick="handleDeleteStockItem('${item.id}')">Delete</button>` : ''}</td>
+            <td><button class="btn btn-danger btn-sm" onclick="handleDeleteStockItem('${item.id}')">Delete</button></td>
           </tr>`).join('');
   } catch (e) {
     tbody.innerHTML = `<tr><td colspan="4" style="color:var(--danger);padding:1rem;">${e.message}</td></tr>`;
