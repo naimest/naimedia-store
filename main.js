@@ -1002,6 +1002,7 @@ async function renderStockItems() {
     tbody.innerHTML = `<tr><td colspan="4" style="color:var(--danger);padding:1rem;">${e.message}</td></tr>`;
   }
 }
+window.renderStockItems = renderStockItems;
 
 window.handleDeleteStockItem = async function (id) {
   if (!confirm('Delete this stock item?')) return;
