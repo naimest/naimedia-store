@@ -632,7 +632,7 @@ function renderStore() {
     } else if (balance < displayPrice) {
       actionBtn = `<button class="btn btn-sm" onclick="navigate('topup');renderTopup()" style="background:var(--gold-dim);border:1px solid var(--border-gold);color:var(--gold-light);">+ Top Up Balance</button>`;
     } else {
-      actionBtn = `<button class="btn btn-primary btn-sm" data-pid="${p.id}" data-name="${p.name}" data-price="${displayPrice}" data-emoji="${p.emoji}" onclick="addToCart(this)">Add to Cart</button>`;
+      actionBtn = `<button class="btn btn-primary btn-sm" onclick="openOrderModal('${p.id}')">Order Now →</button>`;
     }
 
     return `
