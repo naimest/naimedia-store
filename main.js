@@ -957,6 +957,18 @@ window.openStockModal = async function (productId) {
   const p = products.find(x => x.id === productId);
   document.getElementById('stock-modal-product-name').textContent = p?.name || '';
   document.getElementById('stock-new-content').value = '';
+
+  const selector = document.getElementById('stock-pool-selector');
+  if (selector) {
+    let opts = `<option value="shared">Shared Pool</option>`;
+    if (p.stock_type_1m === 'individual') opts += `<option value="1m">1 Month Pool</option>`;
+    if (p.stock_type_3m === 'individual') opts += `<option value="3m">3 Months Pool</option>`;
+    if (p.stock_type_6m === 'individual') opts += `<option value="6m">6 Months Pool</option>`;
+    if (p.stock_type_1y === 'individual') opts += `<option value="1y">1 Year Pool</option>`;
+    selector.innerHTML = opts;
+    selector.value = 'shared';
+  }
+
   document.getElementById('stock-modal-overlay').classList.add('open');
   document.body.style.overflow = 'hidden';
   await renderStockItems();
@@ -1019,21 +1031,36 @@ function initStockForm() {
 }
 
 /* ---- Orders ---- */
-async function renderAdminOrders() {
+async function renderAdminOrders(userId = null) {
   const tbody = document.getElementById('orders-tbody');
   if (!tbody) return;
-  const orders = await fetchAllOrders();
+  let orders = await fetchAllOrders();
+  
+  if (userId) {
+    orders = orders.filter(o => o.user_id === userId);
+    document.getElementById('admin-orders-title').innerHTML = `Orders <button class="btn btn-ghost btn-sm" style="margin-left:.5rem;" onclick="renderAdminOrders()">Show All</button>`;
+  } else {
+    document.getElementById('admin-orders-title').textContent = 'Orders';
+  }
+
   tbody.innerHTML = orders.length === 0
-    ? `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:2rem;">No orders yet.</td></tr>`
-    : orders.map(o => `
+    ? `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:2rem;">No orders yet.</td></tr>`
+    : orders.map(o => {
+        const credHtml = o.stock_item_id 
+          ? `<div style="font-family:monospace;font-size:.75rem;background:var(--surface-2);padding:.2rem .4rem;border-radius:4px;color:var(--accent);border:1px solid var(--border-subtle);display:inline-block;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${o.stock_content}">${o.stock_content || ''}</div>`
+          : '<span style="color:var(--text-muted);font-size:.75rem;">Manual</span>';
+        
+        return `
         <tr>
           <td style="font-family:monospace;font-size:.78rem;color:var(--text-muted);">${o.id.slice(0,8)}…</td>
           <td><strong>${o.product_name}</strong><br><small style="color:var(--text-muted);">$${Number(o.price || 0).toLocaleString()}</small></td>
           <td><strong>${o.user_name || '—'}</strong><br><small style="color:var(--text-muted);">${o.user_email || '—'}</small></td>
           <td><span style="color:var(--text-muted);font-size:.82rem;">${o.input_label || '—'}:</span><br><strong style="color:var(--primary-light);">${o.user_input || '—'}</strong></td>
+          <td>${credHtml}</td>
           <td><span style="background:rgba(16,217,160,.12);color:var(--accent);border:1px solid var(--accent);border-radius:50px;padding:.2rem .65rem;font-size:.72rem;font-weight:700;">${o.status}</span></td>
           <td style="color:var(--text-muted);font-size:.82rem;">${new Date(o.created_at).toLocaleString()}</td>
-        </tr>`).join('');
+        </tr>`;
+      }).join('');
 }
 
 /* ---- Users (with balance) ---- */
@@ -1083,11 +1110,17 @@ async function renderAdminUsers(filter = '') {
             </div>
           </td>
           <td class="td-actions">
+            <button class="btn btn-secondary btn-sm" onclick="viewUserOrders('${u.id}')">History</button>
             <button class="btn btn-danger btn-sm" onclick="handleDeleteUser('${u.id}')">Delete</button>
           </td>
         </tr>`).join('');
 }
 window.renderAdminUsers = renderAdminUsers;
+
+window.viewUserOrders = function(userId) {
+  switchAdminTab('orders');
+  renderAdminOrders(userId);
+};
 
 window.handleSaveNote = async function(userId) {
   const input = document.getElementById('note-' + userId);
@@ -1834,12 +1867,12 @@ function buildHTML() {
 
             <div id="panel-orders" class="admin-panel">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:2rem;flex-wrap:wrap;gap:1rem;">
-                <div><div class="admin-page-title">Orders</div><div class="admin-page-desc">All customer orders with submitted info.</div></div>
+                <div><div class="admin-page-title" id="admin-orders-title">Orders</div><div class="admin-page-desc">All customer orders with submitted info.</div></div>
                 <button class="btn btn-secondary" onclick="renderAdminOrders()">↻ Refresh</button>
               </div>
               <div class="data-table-wrap">
-                <div class="table-responsive"><table><thead><tr><th>Order ID</th><th>Product</th><th>Customer</th><th>Submitted Info</th><th>Status</th><th>Date</th></tr></thead>
-                <tbody id="orders-tbody"><tr><td colspan="6" style="text-align:center;padding:2rem;"><div class="spinner" style="margin:auto;"></div></td></tr></tbody></table></div>
+                <div class="table-responsive"><table><thead><tr><th>ID</th><th>Product</th><th>Customer</th><th>Info</th><th>Credentials</th><th>Status</th><th>Date</th></tr></thead>
+                <tbody id="orders-tbody"><tr><td colspan="7" style="text-align:center;padding:2rem;"><div class="spinner" style="margin:auto;"></div></td></tr></tbody></table></div>
               </div>
             </div>
 
