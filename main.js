@@ -8,6 +8,7 @@ let currentUser = null; // { id, email, profile: { name, role, balance, ... } }
 let products    = [];
 let cart        = JSON.parse(localStorage.getItem('nm_cart') || '[]');
 let telegramCfg = JSON.parse(localStorage.getItem('nm_telegram') || '{}');
+let whatsappCfg = JSON.parse(localStorage.getItem('nm_whatsapp') || '{}'); // { number: '...' }
 
 const isAdmin    = () => currentUser?.profile?.role === 'admin';
 const isReseller = () => currentUser?.profile?.role === 'reseller';
@@ -234,6 +235,9 @@ window.navigate = function (page) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-' + page)?.classList.add('active');
   window.scrollTo({ top: 0 });
+  // Show/hide WhatsApp FAB: hide on admin page
+  const fab = document.getElementById('whatsapp-fab');
+  if (fab) fab.style.display = (page === 'admin') ? 'none' : '';
 };
 
 /* ============================================================
@@ -1347,14 +1351,57 @@ function randomColor() {
 }
 
 /* ---- Settings ---- */
-function renderAdminSettings() {}
+function renderAdminSettings() {
+  // Populate WhatsApp field from saved config
+  const waInput = document.getElementById('wa-number');
+  if (waInput) waInput.value = whatsappCfg.number || '';
+}
 function initSettingsForm() {
   const btn = document.getElementById('tg-test-btn');
   if (btn) btn.addEventListener('click', async () => {
     await sendTelegramNotification({ productName: 'TEST PRODUCT', userName: currentUser?.profile?.name || 'Admin', userEmail: currentUser?.email || 'test@test.com', inputLabel: 'Input', userInput: 'Test Input', stockContent: 'email:pass', price: 0 });
     toast('Test sent! Check Telegram 📱', 'success');
   });
+
+  // WhatsApp settings
+  const waForm = document.getElementById('whatsapp-settings-form');
+  if (waForm) {
+    waForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const num = document.getElementById('wa-number')?.value?.trim().replace(/[^\d+]/g, '');
+      whatsappCfg = { number: num };
+      localStorage.setItem('nm_whatsapp', JSON.stringify(whatsappCfg));
+      updateWhatsappFab();
+      toast('WhatsApp number saved ✅', 'success');
+    });
+  }
+
+  const waClearBtn = document.getElementById('wa-clear-btn');
+  if (waClearBtn) {
+    waClearBtn.addEventListener('click', () => {
+      whatsappCfg = {};
+      localStorage.setItem('nm_whatsapp', '{}');
+      const waInput = document.getElementById('wa-number');
+      if (waInput) waInput.value = '';
+      updateWhatsappFab();
+      toast('WhatsApp button hidden 🙈', 'info');
+    });
+  }
 }
+
+function updateWhatsappFab() {
+  const fab = document.getElementById('whatsapp-fab');
+  if (!fab) return;
+  const num = whatsappCfg?.number;
+  if (num) {
+    const clean = num.replace(/[^\d]/g, '');
+    fab.href = 'https://wa.me/' + clean;
+    fab.style.display = document.querySelector('#page-admin.active') ? 'none' : '';
+  } else {
+    fab.style.display = 'none';
+  }
+}
+window.updateWhatsappFab = updateWhatsappFab;
 
 /* ============================================================
    TOP-UP PAGE
@@ -1881,7 +1928,28 @@ function buildHTML() {
 
             <div id="panel-settings" class="admin-panel">
               <div class="admin-page-title">Settings</div>
-              <div class="admin-page-desc">Configure Telegram to receive instant order notifications.</div>
+              <div class="admin-page-desc">Configure WhatsApp contact button and Telegram notifications.</div>
+
+              <!-- WhatsApp FAB Settings -->
+              <div style="background:var(--surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:2rem;max-width:560px;margin-bottom:1.5rem;">
+                <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:.5rem;">
+                  <div style="width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#25d366,#128c7e);display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;">💬</div>
+                  <h3 style="margin:0;">WhatsApp Contact Button</h3>
+                </div>
+                <p style="color:var(--text-muted);font-size:.87rem;margin-bottom:1.25rem;line-height:1.6;">Set your WhatsApp number to display a floating contact button on the storefront. Leave blank or clear to hide the button. Include country code (e.g. <code style="color:var(--primary-light);">96181561587</code>).</p>
+                <form id="whatsapp-settings-form">
+                  <div class="form-group">
+                    <label for="wa-number">WhatsApp Number (with country code, no +)</label>
+                    <input type="text" id="wa-number" class="form-control" placeholder="e.g. 96181561587">
+                  </div>
+                  <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+                    <button type="submit" class="btn btn-primary">💾 Save Number</button>
+                    <button type="button" id="wa-clear-btn" class="btn btn-secondary">🗑 Remove Button</button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Telegram Settings -->
               <div style="background:var(--surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:2rem;max-width:560px;">
                 <h3 style="margin-bottom:.5rem;">📱 Telegram Bot</h3>
                 <div style="background:var(--surface-2);border:1px solid var(--border-subtle);border-radius:var(--radius);padding:1rem;margin-bottom:1.5rem;font-size:.85rem;color:var(--text-muted);line-height:1.9;">
@@ -2130,6 +2198,14 @@ function buildHTML() {
     </div>
     <div class="cart-overlay" id="cart-overlay" onclick="closeCart()"></div>
 
+    <!-- WHATSAPP FLOATING BUTTON -->
+    <a id="whatsapp-fab" href="#" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp" style="display:none;">
+      <span class="whatsapp-fab-tooltip">Chat with us</span>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+      </svg>
+    </a>
+
     <!-- LOADING -->
     <div id="app-loading" style="position:fixed;inset:0;background:#080c14;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;gap:1.25rem;transition:opacity .4s;">
       <div style="font-family:'Space Grotesk',sans-serif;font-size:2rem;font-weight:800;letter-spacing:-.04em;color:#eef0f6;">naimedia<span style="color:#c9a84c;">.</span></div>
@@ -2164,6 +2240,7 @@ function initNavbarScroll() {
 async function init() {
   buildHTML();
   initLogin(); initRegister(); initForgotPassword(); initProductForm(); initStockForm(); initOrderForm(); initSettingsForm();
+  updateWhatsappFab(); // Apply WhatsApp FAB state from localStorage
   renderNavbar('topup-nav');
   initNavbarScroll();
 
