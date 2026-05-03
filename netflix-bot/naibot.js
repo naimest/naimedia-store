@@ -405,19 +405,38 @@ async function runBot(cookies, profileName, password) {
 }
 
 // ═══════════════════════════════════════════════
-// API ENDPOINT
+// API ENDPOINT (ASYNC — returns runId immediately, bot runs in background)
 // ═══════════════════════════════════════════════
-app.post('/rename-profile', async (req, res) => {
+const activeRuns = {}; // { runId: { status, result, error } }
+
+app.post('/rename-profile', (req, res) => {
   const { cookies, profileName, password } = req.body;
   if (req.headers['x-api-key'] !== API_KEY) return res.status(401).json({ error: 'Unauthorized' });
   if (!cookies || !profileName) return res.status(400).json({ error: 'Missing cookies or profileName' });
 
-  try {
-    const result = await runBot(cookies, profileName, password || '');
-    res.json(result);
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
-  }
+  const runId = Date.now().toString();
+  activeRuns[runId] = { status: 'running', profileName };
+
+  // Start bot in background (don't await!)
+  runBot(cookies, profileName, password || '')
+    .then(result => {
+      activeRuns[runId] = { status: 'done', result };
+      // Clean up after 10 minutes
+      setTimeout(() => delete activeRuns[runId], 600000);
+    })
+    .catch(err => {
+      activeRuns[runId] = { status: 'error', error: err.message };
+      setTimeout(() => delete activeRuns[runId], 600000);
+    });
+
+  // Return immediately with the runId
+  res.json({ runId, status: 'running', message: 'Bot started' });
+});
+
+app.get('/status/:runId', (req, res) => {
+  const run = activeRuns[req.params.runId];
+  if (!run) return res.json({ status: 'not_found' });
+  res.json(run);
 });
 
 // ═══════════════════════════════════════════════

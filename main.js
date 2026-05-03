@@ -1490,15 +1490,9 @@ window.runNetflixBot = async function () {
   btn.disabled = true;
   btn.innerHTML = '<div class="spinner" style="width:18px;height:18px;border-width:2px;margin:auto;"></div> Running Bot...';
 
-  resultEl.innerHTML = `
-    <div style="text-align:center;padding:2rem;">
-      <div class="spinner" style="width:40px;height:40px;margin:0 auto 1rem;"></div>
-      <p style="color:var(--text);font-weight:600;">Bot is running...</p>
-      <p style="font-size:.8rem;color:var(--text-muted);margin-top:.5rem;">Creating profile "${profileName}" and setting PIN.<br>This may take up to 2 minutes.</p>
-    </div>`;
-
   try {
-    const res = await fetch(NETFLIX_BOT_URL + '/rename-profile', {
+    // Step 1: Start the bot (returns immediately with runId)
+    const startRes = await fetch(NETFLIX_BOT_URL + '/rename-profile', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1507,42 +1501,88 @@ window.runNetflixBot = async function () {
       body: JSON.stringify({ cookies, profileName, password })
     });
 
-    const data = await res.json();
+    const startData = await startRes.json();
+    if (!startData.runId) throw new Error(startData.error || 'Failed to start bot');
 
-    if (data.success) {
-      resultEl.innerHTML = `
-        <div style="background:rgba(16,217,160,.08);border:1px solid rgba(16,217,160,.25);border-radius:12px;padding:1.5rem;margin-bottom:1rem;">
-          <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:1rem;">
-            <span style="font-size:1.5rem;">✅</span>
-            <strong style="color:var(--accent);font-size:1.1rem;">Profile Created Successfully!</strong>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
-            <div style="background:var(--surface-2);border-radius:8px;padding:1rem;">
-              <div style="font-size:.75rem;color:var(--text-muted);margin-bottom:.3rem;">PROFILE NAME</div>
-              <div style="font-size:1.1rem;font-weight:600;color:var(--text);">${data.profileName}</div>
-            </div>
-            <div style="background:var(--surface-2);border-radius:8px;padding:1rem;">
-              <div style="font-size:.75rem;color:var(--text-muted);margin-bottom:.3rem;">PIN CODE</div>
-              <div style="font-size:1.3rem;font-weight:700;color:var(--primary-light);letter-spacing:3px;">${data.pin}</div>
-            </div>
-          </div>
-          <button onclick="copyText('Profile: ${data.profileName}\\nPIN: ${data.pin}')" class="btn btn-secondary" style="width:100%;margin-top:1rem;font-size:.85rem;">📋 Copy Credentials</button>
-        </div>`;
+    const runId = startData.runId;
+    console.log('Bot started, runId:', runId);
 
-      // Save to history
-      netflixRuns.unshift({
-        profileName: data.profileName,
-        pin: data.pin,
-        time: new Date().toISOString(),
-        status: 'success'
-      });
-      if (netflixRuns.length > 20) netflixRuns = netflixRuns.slice(0, 20);
-      localStorage.setItem('nm_netflix_runs', JSON.stringify(netflixRuns));
-      renderNetflixHistory();
-      toast('Netflix profile created! PIN: ' + data.pin, 'success');
-    } else {
-      throw new Error(data.error || 'Unknown error');
-    }
+    // Step 2: Poll for results every 5 seconds
+    let elapsed = 0;
+    const maxWait = 180000; // 3 minutes max
+
+    const pollResult = await new Promise((resolve, reject) => {
+      const interval = setInterval(async () => {
+        elapsed += 5000;
+
+        // Update progress in UI
+        const secs = Math.floor(elapsed / 1000);
+        resultEl.innerHTML = `
+          <div style="text-align:center;padding:2rem;">
+            <div class="spinner" style="width:40px;height:40px;margin:0 auto 1rem;"></div>
+            <p style="color:var(--text);font-weight:600;">Bot is running... (${secs}s)</p>
+            <p style="font-size:.8rem;color:var(--text-muted);margin-top:.5rem;">Creating profile "${profileName}" and setting PIN.</p>
+            <div style="background:var(--surface-2);border-radius:8px;height:6px;margin-top:1rem;overflow:hidden;">
+              <div style="background:linear-gradient(90deg,var(--primary),var(--accent));height:100%;width:${Math.min(95, (elapsed / maxWait) * 100)}%;transition:width .5s;border-radius:8px;"></div>
+            </div>
+          </div>`;
+
+        try {
+          const statusRes = await fetch(NETFLIX_BOT_URL + '/status/' + runId);
+          const statusData = await statusRes.json();
+
+          if (statusData.status === 'done') {
+            clearInterval(interval);
+            resolve(statusData.result);
+          } else if (statusData.status === 'error') {
+            clearInterval(interval);
+            reject(new Error(statusData.error || 'Bot failed'));
+          } else if (elapsed >= maxWait) {
+            clearInterval(interval);
+            reject(new Error('Timeout — check the Bot Dashboard for status'));
+          }
+        } catch (pollErr) {
+          // Network error during poll — keep trying
+          if (elapsed >= maxWait) {
+            clearInterval(interval);
+            reject(new Error('Lost connection to bot'));
+          }
+        }
+      }, 5000);
+    });
+
+    // Step 3: Show success
+    const data = pollResult;
+    resultEl.innerHTML = `
+      <div style="background:rgba(16,217,160,.08);border:1px solid rgba(16,217,160,.25);border-radius:12px;padding:1.5rem;margin-bottom:1rem;">
+        <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:1rem;">
+          <span style="font-size:1.5rem;">✅</span>
+          <strong style="color:var(--accent);font-size:1.1rem;">Profile Created Successfully!</strong>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+          <div style="background:var(--surface-2);border-radius:8px;padding:1rem;">
+            <div style="font-size:.75rem;color:var(--text-muted);margin-bottom:.3rem;">PROFILE NAME</div>
+            <div style="font-size:1.1rem;font-weight:600;color:var(--text);">${data.profileName}</div>
+          </div>
+          <div style="background:var(--surface-2);border-radius:8px;padding:1rem;">
+            <div style="font-size:.75rem;color:var(--text-muted);margin-bottom:.3rem;">PIN CODE</div>
+            <div style="font-size:1.3rem;font-weight:700;color:var(--primary-light);letter-spacing:3px;">${data.pin}</div>
+          </div>
+        </div>
+        <button onclick="copyText('Profile: ${data.profileName}\\nPIN: ${data.pin}')" class="btn btn-secondary" style="width:100%;margin-top:1rem;font-size:.85rem;">📋 Copy Credentials</button>
+      </div>`;
+
+    netflixRuns.unshift({
+      profileName: data.profileName,
+      pin: data.pin,
+      time: new Date().toISOString(),
+      status: 'success'
+    });
+    if (netflixRuns.length > 20) netflixRuns = netflixRuns.slice(0, 20);
+    localStorage.setItem('nm_netflix_runs', JSON.stringify(netflixRuns));
+    renderNetflixHistory();
+    toast('Netflix profile created! PIN: ' + data.pin, 'success');
+
   } catch (err) {
     resultEl.innerHTML = `
       <div style="background:rgba(220,53,69,.08);border:1px solid rgba(220,53,69,.25);border-radius:12px;padding:1.5rem;">
