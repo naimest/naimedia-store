@@ -20,7 +20,6 @@ const PORT = 3077;
 const VIEWER_PORT = 3078;
 const API_KEY = 'naimedia-bot-key-changeme';
 const SCREENSHOTS_DIR = '/root/netflix-bot/screenshots';
-const NETFLIX_PASS = 'bbnnmm90';
 
 if (!fs.existsSync(SCREENSHOTS_DIR)) fs.mkdirSync(SCREENSHOTS_DIR, { recursive: true });
 
@@ -63,7 +62,7 @@ async function findElement(page, selectors, timeout = 8000) {
   return null;
 }
 
-async function runBot(cookies, profileName) {
+async function runBot(cookies, profileName, password) {
   const runId = Date.now().toString();
   const runDir = path.join(SCREENSHOTS_DIR, runId);
   fs.mkdirSync(runDir, { recursive: true });
@@ -302,7 +301,7 @@ async function runBot(cookies, profileName) {
       console.log('  → Entering account password...');
       await passField.click();
       await delay(300);
-      await passField.type(NETFLIX_PASS, { delay: 80 });
+      await passField.type(password, { delay: 80 });
       await delay(500);
       await snap(page, '07e_password_typed', runDir);
 
@@ -409,12 +408,12 @@ async function runBot(cookies, profileName) {
 // API ENDPOINT
 // ═══════════════════════════════════════════════
 app.post('/rename-profile', async (req, res) => {
-  const { cookies, profileName } = req.body;
+  const { cookies, profileName, password } = req.body;
   if (req.headers['x-api-key'] !== API_KEY) return res.status(401).json({ error: 'Unauthorized' });
   if (!cookies || !profileName) return res.status(400).json({ error: 'Missing cookies or profileName' });
 
   try {
-    const result = await runBot(cookies, profileName);
+    const result = await runBot(cookies, profileName, password || '');
     res.json(result);
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

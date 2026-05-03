@@ -1467,12 +1467,13 @@ let netflixRuns = JSON.parse(localStorage.getItem('nm_netflix_runs') || '[]');
 
 window.runNetflixBot = async function () {
   const profileName = document.getElementById('nf-profile-name').value.trim();
+  const password = document.getElementById('nf-password').value;
   const cookiesRaw = document.getElementById('nf-cookies').value.trim();
   const resultEl = document.getElementById('nf-result');
   const btn = document.getElementById('nf-run-btn');
 
-  if (!profileName || !cookiesRaw) {
-    toast('Please fill in both fields', 'error');
+  if (!profileName || !cookiesRaw || !password) {
+    toast('Please fill in all fields', 'error');
     return;
   }
 
@@ -1503,7 +1504,7 @@ window.runNetflixBot = async function () {
         'Content-Type': 'application/json',
         'x-api-key': NETFLIX_API_KEY
       },
-      body: JSON.stringify({ cookies, profileName })
+      body: JSON.stringify({ cookies, profileName, password })
     });
 
     const data = await res.json();
@@ -2080,6 +2081,11 @@ function buildHTML() {
                     <div class="form-group" style="margin-bottom:1rem;">
                       <label style="font-size:.85rem;margin-bottom:.4rem;display:block;">Profile Name *</label>
                       <input type="text" id="nf-profile-name" class="form-control" placeholder="e.g. NaimediaUser" required style="font-size:.9rem;">
+                    </div>
+                    <div class="form-group" style="margin-bottom:1rem;">
+                      <label style="font-size:.85rem;margin-bottom:.4rem;display:block;">Account Password *</label>
+                      <input type="password" id="nf-password" class="form-control" placeholder="Netflix account password" required style="font-size:.9rem;">
+                      <small style="color:var(--text-dim);font-size:.72rem;">Used for security verification when locking the profile.</small>
                     </div>
                     <div class="form-group" style="margin-bottom:1.25rem;">
                       <label style="font-size:.85rem;margin-bottom:.4rem;display:block;">Account Cookies (JSON) *</label>
