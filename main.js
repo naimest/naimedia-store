@@ -1455,6 +1455,147 @@ window.switchAdminTab = function (tab) {
   document.getElementById('tab-' + tab)?.classList.add('active');
   if (tab === 'orders') renderAdminOrders();
   if (tab === 'settings') renderAdminSettings();
+  if (tab === 'netflix') renderNetflixHistory();
+};
+
+/* ============================================================
+   NETFLIX BOT
+   ============================================================ */
+const NETFLIX_BOT_URL = 'http://67.205.158.144:3077';
+const NETFLIX_API_KEY = 'naimedia-bot-key-changeme';
+let netflixRuns = JSON.parse(localStorage.getItem('nm_netflix_runs') || '[]');
+
+window.runNetflixBot = async function () {
+  const profileName = document.getElementById('nf-profile-name').value.trim();
+  const cookiesRaw = document.getElementById('nf-cookies').value.trim();
+  const resultEl = document.getElementById('nf-result');
+  const btn = document.getElementById('nf-run-btn');
+
+  if (!profileName || !cookiesRaw) {
+    toast('Please fill in both fields', 'error');
+    return;
+  }
+
+  // Validate cookies JSON
+  let cookies;
+  try {
+    cookies = JSON.parse(cookiesRaw);
+    if (!Array.isArray(cookies)) throw new Error('Cookies must be a JSON array');
+  } catch (e) {
+    toast('Invalid cookies JSON: ' + e.message, 'error');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner" style="width:18px;height:18px;border-width:2px;margin:auto;"></div> Running Bot...';
+
+  resultEl.innerHTML = `
+    <div style="text-align:center;padding:2rem;">
+      <div class="spinner" style="width:40px;height:40px;margin:0 auto 1rem;"></div>
+      <p style="color:var(--text);font-weight:600;">Bot is running...</p>
+      <p style="font-size:.8rem;color:var(--text-muted);margin-top:.5rem;">Creating profile "${profileName}" and setting PIN.<br>This may take up to 2 minutes.</p>
+    </div>`;
+
+  try {
+    const res = await fetch(NETFLIX_BOT_URL + '/rename-profile', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': NETFLIX_API_KEY
+      },
+      body: JSON.stringify({ cookies, profileName })
+    });
+
+    const data = await res.json();
+
+    if (data.success) {
+      resultEl.innerHTML = `
+        <div style="background:rgba(16,217,160,.08);border:1px solid rgba(16,217,160,.25);border-radius:12px;padding:1.5rem;margin-bottom:1rem;">
+          <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:1rem;">
+            <span style="font-size:1.5rem;">✅</span>
+            <strong style="color:var(--accent);font-size:1.1rem;">Profile Created Successfully!</strong>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+            <div style="background:var(--surface-2);border-radius:8px;padding:1rem;">
+              <div style="font-size:.75rem;color:var(--text-muted);margin-bottom:.3rem;">PROFILE NAME</div>
+              <div style="font-size:1.1rem;font-weight:600;color:var(--text);">${data.profileName}</div>
+            </div>
+            <div style="background:var(--surface-2);border-radius:8px;padding:1rem;">
+              <div style="font-size:.75rem;color:var(--text-muted);margin-bottom:.3rem;">PIN CODE</div>
+              <div style="font-size:1.3rem;font-weight:700;color:var(--primary-light);letter-spacing:3px;">${data.pin}</div>
+            </div>
+          </div>
+          <button onclick="copyText('Profile: ${data.profileName}\\nPIN: ${data.pin}')" class="btn btn-secondary" style="width:100%;margin-top:1rem;font-size:.85rem;">📋 Copy Credentials</button>
+        </div>`;
+
+      // Save to history
+      netflixRuns.unshift({
+        profileName: data.profileName,
+        pin: data.pin,
+        time: new Date().toISOString(),
+        status: 'success'
+      });
+      if (netflixRuns.length > 20) netflixRuns = netflixRuns.slice(0, 20);
+      localStorage.setItem('nm_netflix_runs', JSON.stringify(netflixRuns));
+      renderNetflixHistory();
+      toast('Netflix profile created! PIN: ' + data.pin, 'success');
+    } else {
+      throw new Error(data.error || 'Unknown error');
+    }
+  } catch (err) {
+    resultEl.innerHTML = `
+      <div style="background:rgba(220,53,69,.08);border:1px solid rgba(220,53,69,.25);border-radius:12px;padding:1.5rem;">
+        <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem;">
+          <span style="font-size:1.3rem;">❌</span>
+          <strong style="color:#dc3545;">Bot Failed</strong>
+        </div>
+        <p style="font-size:.85rem;color:var(--text-muted);margin-bottom:.5rem;">${err.message}</p>
+        <p style="font-size:.78rem;color:var(--text-dim);">Check the <a href="http://67.205.158.144:3078" target="_blank" style="color:var(--primary-light);">Bot Dashboard</a> for screenshots.</p>
+      </div>`;
+
+    netflixRuns.unshift({
+      profileName,
+      pin: null,
+      time: new Date().toISOString(),
+      status: 'failed',
+      error: err.message
+    });
+    localStorage.setItem('nm_netflix_runs', JSON.stringify(netflixRuns));
+    renderNetflixHistory();
+    toast('Bot failed: ' + err.message, 'error');
+  }
+
+  btn.disabled = false;
+  btn.textContent = '🚀 Create Profile & Set PIN';
+};
+
+function renderNetflixHistory() {
+  const el = document.getElementById('nf-history');
+  if (!el) return;
+  if (netflixRuns.length === 0) {
+    el.innerHTML = '<p style="text-align:center;padding:1rem;opacity:.5;">No runs yet.</p>';
+    return;
+  }
+  el.innerHTML = `<div style="display:flex;flex-direction:column;gap:.5rem;">` +
+    netflixRuns.map(run => {
+      const time = new Date(run.time).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' });
+      const statusBadge = run.status === 'success'
+        ? `<span style="background:rgba(16,217,160,.15);color:var(--accent);padding:2px 8px;border-radius:6px;font-size:.72rem;font-weight:600;">✅ SUCCESS</span>`
+        : `<span style="background:rgba(220,53,69,.15);color:#dc3545;padding:2px 8px;border-radius:6px;font-size:.72rem;font-weight:600;">❌ FAILED</span>`;
+      return `
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:.6rem .8rem;background:var(--surface-2);border-radius:8px;border:1px solid var(--border-subtle);">
+          <div style="display:flex;align-items:center;gap:.75rem;">
+            ${statusBadge}
+            <span style="font-weight:500;">👤 ${run.profileName}</span>
+            ${run.pin ? `<span style="color:var(--primary-light);font-weight:600;">🔑 ${run.pin}</span>` : ''}
+          </div>
+          <span style="color:var(--text-dim);font-size:.75rem;">${time}</span>
+        </div>`;
+    }).join('') + `</div>`;
+}
+
+window.copyText = function (text) {
+  navigator.clipboard.writeText(text).then(() => toast('Copied to clipboard! 📋', 'success'));
 };
 
 /* ============================================================
@@ -1869,6 +2010,7 @@ function buildHTML() {
             <button id="tab-products"  class="admin-nav-item" onclick="switchAdminTab('products')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>Products</button>
             <button id="tab-users"     class="admin-nav-item" onclick="switchAdminTab('users')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Users</button>
             <button id="tab-orders"    class="admin-nav-item" onclick="switchAdminTab('orders')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Orders</button>
+            <button id="tab-netflix"   class="admin-nav-item" onclick="switchAdminTab('netflix')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l4 16 4-12 4 12 4-16"/></svg>Netflix Bot</button>
             <button id="tab-settings"  class="admin-nav-item" onclick="switchAdminTab('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
           </aside>
           <main class="admin-main">
@@ -1923,6 +2065,46 @@ function buildHTML() {
               <div class="data-table-wrap">
                 <div class="table-responsive"><table><thead><tr><th>ID</th><th>Product</th><th>Customer</th><th>Info</th><th>Credentials</th><th>Status</th><th>Date</th></tr></thead>
                 <tbody id="orders-tbody"><tr><td colspan="7" style="text-align:center;padding:2rem;"><div class="spinner" style="margin:auto;"></div></td></tr></tbody></table></div>
+              </div>
+            </div>
+
+            <div id="panel-netflix" class="admin-panel">
+              <div class="admin-page-title">🎬 Netflix Bot</div>
+              <div class="admin-page-desc">Automated Netflix profile creation & PIN locking. Paste the account cookies and enter a profile name.</div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-top:1.5rem;">
+                <!-- Left: Input Form -->
+                <div style="background:var(--surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:2rem;">
+                  <h3 style="margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem;"><span style="font-size:1.4rem;">🍪</span> Account Setup</h3>
+                  <form id="netflix-bot-form" onsubmit="event.preventDefault();runNetflixBot()">
+                    <div class="form-group" style="margin-bottom:1rem;">
+                      <label style="font-size:.85rem;margin-bottom:.4rem;display:block;">Profile Name *</label>
+                      <input type="text" id="nf-profile-name" class="form-control" placeholder="e.g. NaimediaUser" required style="font-size:.9rem;">
+                    </div>
+                    <div class="form-group" style="margin-bottom:1.25rem;">
+                      <label style="font-size:.85rem;margin-bottom:.4rem;display:block;">Account Cookies (JSON) *</label>
+                      <textarea id="nf-cookies" class="form-control" rows="8" placeholder='Paste the exported cookies JSON here...' required style="font-family:monospace;font-size:.78rem;resize:vertical;"></textarea>
+                    </div>
+                    <button type="submit" id="nf-run-btn" class="btn btn-primary" style="width:100%;padding:.8rem;font-size:.95rem;background:linear-gradient(135deg,#e50914,#b0060f);border:none;">🚀 Create Profile & Set PIN</button>
+                  </form>
+                </div>
+
+                <!-- Right: Results -->
+                <div style="background:var(--surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:2rem;">
+                  <h3 style="margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem;"><span style="font-size:1.4rem;">📋</span> Result</h3>
+                  <div id="nf-result" style="color:var(--text-muted);font-size:.9rem;">
+                    <div style="text-align:center;padding:3rem 1rem;opacity:.5;">
+                      <div style="font-size:3rem;margin-bottom:.75rem;">🎬</div>
+                      <p>Run the bot to see results here</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Run History -->
+              <div style="background:var(--surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:2rem;margin-top:1.5rem;">
+                <h3 style="margin-bottom:1rem;">📜 Recent Runs</h3>
+                <div id="nf-history" style="color:var(--text-muted);font-size:.85rem;">No runs yet.</div>
               </div>
             </div>
 
