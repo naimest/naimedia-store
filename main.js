@@ -1461,7 +1461,7 @@ window.switchAdminTab = function (tab) {
 /* ============================================================
    NETFLIX BOT
    ============================================================ */
-const NETFLIX_BOT_URL = 'https://bot.naimedia.shop';
+const NETFLIX_BOT_URL = '/api/netflix';  // Vercel proxy → http://67.205.158.144:3077
 const NETFLIX_API_KEY = 'naimedia-bot-key-changeme';
 let netflixRuns = JSON.parse(localStorage.getItem('nm_netflix_runs') || '[]');
 
