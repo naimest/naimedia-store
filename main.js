@@ -1775,59 +1775,6 @@ function buildHTML() {
       <div class="store-page">
         <div id="store-nav"></div>
 
-        <!-- HERO -->
-        <section class="hero-section">
-          <div class="hero-bg">
-            <div class="hero-orb hero-orb-1"></div>
-            <div class="hero-orb hero-orb-2" style="animation:float-orb2 16s ease-in-out 2s infinite alternate-reverse;"></div>
-          </div>
-
-          <div id="reseller-banner" class="reseller-hero-banner hidden">
-            ✦ Viewing <strong style="margin:0 4px;">Reseller Prices</strong> — exclusive discounts applied
-          </div>
-
-          <div class="hero-line">
-            <span class="hero-live-dot"></span>
-            Premium Digital Services
-          </div>
-
-          <h1 class="hero-title">
-            <span class="hero-title-line">The smarter way to</span>
-            <span class="hero-title-line hero-gradient-text">subscribe & save.</span>
-          </h1>
-
-          <p class="hero-sub">
-            Streaming, software, and digital subscriptions — auto-delivered instantly at the best prices. No hassle, no hidden fees.
-          </p>
-
-          <div class="hero-actions">
-            <button class="btn btn-primary" onclick="document.getElementById('products-section').scrollIntoView({behavior:'smooth'})">
-              Browse Products
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-            </button>
-            <button id="hero-register-btn" class="btn btn-ghost" onclick="navigate('register')">Create Free Account</button>
-          </div>
-
-          <div class="hero-stats">
-            <div class="hero-stat">
-              <div class="hero-stat-value">100%</div>
-              <div class="hero-stat-label">Auto Delivery</div>
-            </div>
-            <div class="hero-stat">
-              <div class="hero-stat-value">0</div>
-              <div class="hero-stat-label">Hidden Fees</div>
-            </div>
-            <div class="hero-stat">
-              <div class="hero-stat-value">24/7</div>
-              <div class="hero-stat-label">Instant Orders</div>
-            </div>
-            <div class="hero-stat">
-              <div class="hero-stat-value">4+</div>
-              <div class="hero-stat-label">Plan Durations</div>
-            </div>
-          </div>
-        </section>
-
         <!-- FEATURES TICKER -->
         <div class="features-strip">
           <div class="features-scroll">
@@ -1850,84 +1797,8 @@ function buildHTML() {
           </div>
         </div>
 
-        <div class="glass-divider"></div>
-
-        <!-- USP CARDS -->
-        <section class="usp-section">
-          <div class="usp-grid">
-            <div class="usp-card usp-card-gold reveal">
-              <div class="usp-card-bg"></div>
-              <div class="usp-icon usp-icon-gold">
-                <div class="usp-icon-pulse"></div>
-                💰
-              </div>
-              <div class="usp-tag usp-tag-gold">Auto Balance</div>
-              <div class="usp-title">Top Up Once,<br>Buy Anytime</div>
-              <div class="usp-desc">Add credit to your Naimedia account via Whish Money. Your balance is detected and confirmed automatically — no waiting, no manual approvals.</div>
-              <ul class="usp-steps">
-                <li class="usp-step"><span class="usp-step-dot usp-step-dot-gold"></span>Transfer to our Whish number</li>
-                <li class="usp-step"><span class="usp-step-dot usp-step-dot-gold"></span>Include your email in the note</li>
-                <li class="usp-step"><span class="usp-step-dot usp-step-dot-gold"></span>Balance appears automatically</li>
-              </ul>
-            </div>
-            <div class="usp-card usp-card-teal reveal" style="transition-delay:.12s">
-              <div class="usp-card-bg"></div>
-              <div class="usp-icon usp-icon-teal">
-                <div class="usp-icon-pulse"></div>
-                ⚡
-              </div>
-              <div class="usp-tag usp-tag-teal">Auto Delivery</div>
-              <div class="usp-title">Order Placed,<br>Delivered Instantly</div>
-              <div class="usp-desc">Every order is fulfilled automatically from our secure inventory. Account credentials and service details are delivered to your screen the moment you confirm.</div>
-              <ul class="usp-steps">
-                <li class="usp-step"><span class="usp-step-dot usp-step-dot-teal"></span>Select a product & duration</li>
-                <li class="usp-step"><span class="usp-step-dot usp-step-dot-teal"></span>Confirm with your balance</li>
-                <li class="usp-step"><span class="usp-step-dot usp-step-dot-teal"></span>Credentials delivered on-screen</li>
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        <div class="glass-divider"></div>
-
-        <!-- HOW IT WORKS -->
-        <section class="how-section">
-          <div class="section-head reveal">
-            <div class="section-label">How It Works</div>
-            <div class="section-title">Three steps to your subscription</div>
-            <div class="section-sub">Simple, fast, and fully automated — from browsing to delivery.</div>
-          </div>
-          <div class="steps-grid">
-            <div class="step-card step-1 reveal" style="transition-delay:.05s">
-              <div class="step-number">01</div>
-              <div class="step-icon">🔍</div>
-              <div class="step-label">Browse & Choose</div>
-              <div class="step-desc">Browse our catalog of premium digital services. Pick your plan and preferred duration — monthly or yearly.</div>
-            </div>
-            <div class="step-card step-2 reveal" style="transition-delay:.12s">
-              <div class="step-number">02</div>
-              <div class="step-icon">💳</div>
-              <div class="step-label">Top Up Balance</div>
-              <div class="step-desc">Add funds to your account once via Whish Money. Your balance is detected automatically and ready to spend.</div>
-            </div>
-            <div class="step-card step-3 reveal" style="transition-delay:.19s">
-              <div class="step-number">03</div>
-              <div class="step-icon">✅</div>
-              <div class="step-label">Instant Delivery</div>
-              <div class="step-desc">Confirm your order and receive your account details on-screen immediately. No waiting, no back and forth.</div>
-            </div>
-          </div>
-        </section>
-
-        <div class="glass-divider"></div>
-
         <!-- PRODUCTS -->
         <section class="products-section" id="products-section">
-          <div class="section-head reveal">
-            <div class="section-label">Our Catalog</div>
-            <div class="section-title">Choose Your Plan</div>
-            <div class="section-sub">Select a service and duration — delivered the moment you order.</div>
-          </div>
           <!-- Search & Filter Bar -->
           <div style="display:flex;gap:.75rem;margin-bottom:2rem;flex-wrap:wrap;align-items:center;">
             <div style="flex:1;min-width:200px;position:relative;">
