@@ -20,6 +20,7 @@ const PORT = 3077;
 const VIEWER_PORT = 3078;
 const API_KEY = 'naimedia-bot-key-changeme';
 const SCREENSHOTS_DIR = '/root/netflix-bot/screenshots';
+const FAST_MODE = true; // Set to false to enable screenshots for debugging
 
 if (!fs.existsSync(SCREENSHOTS_DIR)) fs.mkdirSync(SCREENSHOTS_DIR, { recursive: true });
 
@@ -34,14 +35,11 @@ function findChromium() {
 const delay = (ms) => new Promise(r => setTimeout(r, ms));
 
 async function snap(page, label, runDir) {
+  if (FAST_MODE) return; // Skip screenshots in fast mode
   try {
-    const filename = `${label}.png`;
-    const filepath = path.join(runDir, filename);
-    await page.screenshot({ path: filepath, fullPage: true });
+    await page.screenshot({ path: path.join(runDir, `${label}.png`), fullPage: true });
     console.log(`  📸 ${label}`);
-  } catch (e) {
-    console.log(`  ⚠️ Screenshot failed: ${label}`);
-  }
+  } catch (e) {}
 }
 
 // Try multiple selectors, return first one found
@@ -98,9 +96,9 @@ async function runBot(cookies, profileName, password) {
     // ═══════════════════════════════════════════
     console.log('  [1/6] Navigating to Netflix...');
     await page.goto('https://www.netflix.com/ManageProfiles', {
-      waitUntil: 'networkidle', timeout: 60000
+      waitUntil: 'domcontentloaded', timeout: 30000
     });
-    await delay(3000);
+    await delay(1500);
     await snap(page, '01_landing', runDir);
 
     // Check for login redirect
@@ -124,7 +122,7 @@ async function runBot(cookies, profileName, password) {
     if (manageBtn) {
       console.log('  → Found "Manage Profiles" button, clicking...');
       await manageBtn.click();
-      await delay(3000);
+      await delay(1500);
       await snap(page, '02_manage_mode', runDir);
     }
 
@@ -149,7 +147,7 @@ async function runBot(cookies, profileName, password) {
 
     await addBtn.click();
     console.log('  → Add Profile button clicked!');
-    await delay(5000);
+    await delay(2000);
     await snap(page, '03_modal_open', runDir);
 
     // ═══════════════════════════════════════════
@@ -170,12 +168,11 @@ async function runBot(cookies, profileName, password) {
     }
 
     await nameInput.click();
-    await delay(300);
+    await delay(200);
     await page.keyboard.press('Control+A');
     await page.keyboard.press('Backspace');
-    await delay(300);
-    await page.keyboard.type(profileName, { delay: 120 });
-    await delay(1000);
+    await page.keyboard.type(profileName, { delay: 30 });
+    await delay(500);
     await snap(page, '04_name_typed', runDir);
 
     // ═══════════════════════════════════════════
@@ -196,7 +193,7 @@ async function runBot(cookies, profileName, password) {
       // Fallback: press Enter
       await page.keyboard.press('Enter');
     }
-    await delay(6000);
+    await delay(3000);
     await snap(page, '05_profile_created', runDir);
     console.log('  ✅ Profile created!');
 
@@ -207,9 +204,9 @@ async function runBot(cookies, profileName, password) {
 
     // Navigate back to manage profiles
     await page.goto('https://www.netflix.com/ManageProfiles', {
-      waitUntil: 'networkidle', timeout: 60000
+      waitUntil: 'domcontentloaded', timeout: 30000
     });
-    await delay(4000);
+    await delay(2000);
 
     // Click on our newly created profile
     const profileLink = await findElement(page, [
@@ -228,7 +225,7 @@ async function runBot(cookies, profileName, password) {
     }
 
     await profileLink.click();
-    await delay(4000);
+    await delay(2000);
     await snap(page, '06_profile_settings', runDir);
 
     // Click Profile Lock
@@ -249,7 +246,7 @@ async function runBot(cookies, profileName, password) {
     }
 
     await lockItem.click();
-    await delay(4000);
+    await delay(2000);
     await snap(page, '07_lock_page', runDir);
 
     // ─── STEP A: Click "Create a Profile Lock" button ───
@@ -266,7 +263,7 @@ async function runBot(cookies, profileName, password) {
     if (createLockBtn) {
       console.log('  → Clicking "Create a Profile Lock"...');
       await createLockBtn.click();
-      await delay(4000);
+      await delay(2000);
       await snap(page, '07c_after_create_click', runDir);
     }
 
@@ -285,7 +282,7 @@ async function runBot(cookies, profileName, password) {
     if (confirmPwBtn) {
       console.log('  → Found "Confirm password" option, clicking...');
       await confirmPwBtn.click();
-      await delay(4000);
+      await delay(2000);
       await snap(page, '07d_password_page', runDir);
     }
 
@@ -300,9 +297,9 @@ async function runBot(cookies, profileName, password) {
     if (passField) {
       console.log('  → Entering account password...');
       await passField.click();
+      await delay(200);
+      await passField.type(password, { delay: 30 });
       await delay(300);
-      await passField.type(password, { delay: 80 });
-      await delay(500);
       await snap(page, '07e_password_typed', runDir);
 
       // Click submit button or press Enter
@@ -319,7 +316,7 @@ async function runBot(cookies, profileName, password) {
         await page.keyboard.press('Enter');
       }
       console.log('  → Password submitted, waiting for verification...');
-      await delay(8000);
+      await delay(4000);
       await snap(page, '07f_after_password', runDir);
     } else {
       console.log('  → No password field found, may already be verified.');
@@ -349,14 +346,14 @@ async function runBot(cookies, profileName, password) {
 
     if (pinInput) {
       await pinInput.click();
-      await delay(500);
-      await page.keyboard.type(pin, { delay: 150 });
+      await delay(300);
+      await page.keyboard.type(pin, { delay: 50 });
       console.log('  → PIN typed!');
     } else {
       console.log('  → PIN input not found!');
     }
 
-    await delay(2000);
+    await delay(1000);
     await snap(page, '08b_pin_entered', runDir);
 
     // ─── CLICK "Save PIN" ───
@@ -375,7 +372,7 @@ async function runBot(cookies, profileName, password) {
       console.log('  → Save button not found, trying Enter...');
       await page.keyboard.press('Enter');
     }
-    await delay(6000);
+    await delay(3000);
     await snap(page, '09_done', runDir);
 
     console.log(`  ✅ DONE! Profile: "${profileName}" | PIN: ${pin}`);
