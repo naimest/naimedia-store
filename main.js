@@ -286,8 +286,11 @@ function renderNavbar(id) {
               <button class="btn btn-secondary btn-sm" onclick="handleLogout()">Logout</button>
             </div>
           ` : `
-            <button class="btn btn-ghost btn-sm" onclick="navigate('login')">Login</button>
-            <button class="btn btn-primary btn-sm" onclick="navigate('register')">Get Started</button>
+            <span class="nav-tagline">Premium Digital Subscriptions</span>
+            <div class="nav-auth-btns">
+              <button class="btn btn-ghost btn-sm" onclick="navigate('login')">Login</button>
+              <button class="btn btn-primary btn-sm" onclick="navigate('register')">Get Started</button>
+            </div>
           `}
         </div>
       </div>
