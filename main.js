@@ -238,6 +238,13 @@ window.navigate = function (page) {
   // Show/hide WhatsApp FAB: hide on admin page
   const fab = document.getElementById('whatsapp-fab');
   if (fab) fab.style.display = (page === 'admin') ? 'none' : '';
+  // Sync mobile bottom nav
+  document.querySelectorAll('.mob-nav-item').forEach(el => el.classList.remove('active'));
+  const activeTab = document.querySelector(`.mob-nav-item[data-page="${page}"]`);
+  if (activeTab) activeTab.classList.add('active');
+  // Show/hide bottom nav (only on store, topup, orders pages)
+  const bnav = document.getElementById('mobile-bottom-nav');
+  if (bnav) bnav.style.display = ['store','topup','orders'].includes(page) ? '' : 'none';
 };
 
 /* ============================================================
@@ -2297,6 +2304,22 @@ function buildHTML() {
     </div>
     <div class="cart-overlay" id="cart-overlay" onclick="closeCart()"></div>
 
+    <!-- MOBILE BOTTOM NAV -->
+    <nav id="mobile-bottom-nav" class="mobile-bottom-nav">
+      <button class="mob-nav-item active" data-page="store" onclick="navigate('store');renderStore()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Store</span>
+      </button>
+      <button class="mob-nav-item" data-page="topup" onclick="navigate('topup');renderTopup()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <span>Balance</span>
+      </button>
+      <button class="mob-nav-item" data-page="orders" onclick="navigate('orders');renderOrderHistory()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>Orders</span>
+      </button>
+    </nav>
+
     <!-- WHATSAPP FLOATING BUTTON -->
     <a id="whatsapp-fab" href="#" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp" style="display:none;">
       <span class="whatsapp-fab-tooltip">Chat with us</span>
@@ -2306,10 +2329,10 @@ function buildHTML() {
     </a>
 
     <!-- LOADING -->
-    <div id="app-loading" style="position:fixed;inset:0;background:#080c14;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;gap:1.25rem;transition:opacity .4s;">
-      <div style="font-family:'Space Grotesk',sans-serif;font-size:2rem;font-weight:800;letter-spacing:-.04em;color:#eef0f6;">naimedia<span style="color:#c9a84c;">.</span></div>
+    <div id="app-loading" style="position:fixed;inset:0;background:#0a0a0a;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;gap:1.25rem;transition:opacity .4s;">
+      <div style="font-family:'Inter',sans-serif;font-size:2rem;font-weight:800;letter-spacing:-.03em;color:#f0f0f0;">naimedia<span style="color:#3b82f6;">.</span></div>
       <div class="spinner"></div>
-      <div style="font-size:.72rem;color:#6b7a99;text-transform:uppercase;letter-spacing:.12em;">Loading your experience</div>
+      <div style="font-size:.72rem;color:#888;text-transform:uppercase;letter-spacing:.1em;">Loading</div>
     </div>
   `;
 }
