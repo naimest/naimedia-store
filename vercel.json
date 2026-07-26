@@ -3,6 +3,10 @@
     {
       "source": "/api/netflix/:path*",
       "destination": "http://67.205.158.144:3077/:path*"
+    },
+    {
+      "source": "/:path*",
+      "destination": "/index.html"
     }
   ]
 }

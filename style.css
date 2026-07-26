@@ -78,7 +78,7 @@ select.form-control{cursor:pointer;appearance:none}
 .nav-right{display:flex;align-items:center;gap:.75rem}
 .nav-links{display:flex;gap:1.5rem;list-style:none}
 .nav-links a{color:var(--text-muted);text-decoration:none;font-weight:500;font-size:.875rem;transition:var(--transition)}
-.nav-links a:hover{color:var(--text)}
+.nav-links a:hover,.nav-links a.active-nav{color:var(--accent);font-weight:700}
 .badge-role{font-size:.6rem;font-weight:700;padding:.15rem .5rem;border-radius:50px;text-transform:uppercase;letter-spacing:.06em}
 .badge-admin{background:var(--accent-dim);color:var(--accent);border:1px solid rgba(37,99,235,.2)}
 .badge-reseller{background:var(--teal-dim);color:var(--teal);border:1px solid var(--border-teal)}

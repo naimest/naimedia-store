@@ -229,23 +229,151 @@ function toast(msg, type = 'info') {
 }
 
 /* ============================================================
-   ROUTER
+   ROUTER & PATH NAVIGATION
    ============================================================ */
-window.navigate = function (page) {
+const ROUTE_MAP = {
+  store: '/home',
+  admin: '/admin',
+  clients: '/clients',
+  orders: '/orders',
+  topup: '/topup',
+  login: '/login',
+  register: '/register',
+  'forgot-password': '/forgot-password'
+};
+
+window.navigate = function (page, subtab = null, pushHistory = true) {
+  if (page === 'clients') {
+    page = 'admin';
+    subtab = 'users';
+  }
+
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.getElementById('page-' + page)?.classList.add('active');
+  const targetPage = document.getElementById('page-' + page);
+  if (targetPage) targetPage.classList.add('active');
   window.scrollTo({ top: 0 });
+
   // Show/hide WhatsApp FAB: hide on admin page
   const fab = document.getElementById('whatsapp-fab');
   if (fab) fab.style.display = (page === 'admin') ? 'none' : '';
+
   // Sync mobile bottom nav
   document.querySelectorAll('.mob-nav-item').forEach(el => el.classList.remove('active'));
   const activeTab = document.querySelector(`.mob-nav-item[data-page="${page}"]`);
   if (activeTab) activeTab.classList.add('active');
+
   // Show/hide bottom nav (only on store, topup, orders pages)
   const bnav = document.getElementById('mobile-bottom-nav');
   if (bnav) bnav.style.display = ['store','topup','orders'].includes(page) ? '' : 'none';
+
+  if (page === 'admin' && subtab && typeof window.switchAdminTab === 'function') {
+    window.switchAdminTab(subtab, false);
+  }
+
+  // Update browser URL
+  if (pushHistory) {
+    let targetUrl = ROUTE_MAP[page] || '/' + page;
+    if (page === 'admin') {
+      if (subtab === 'users') targetUrl = '/clients';
+      else if (subtab && subtab !== 'overview') targetUrl = '/admin/' + subtab;
+      else targetUrl = '/admin';
+    }
+    if (window.location.pathname !== targetUrl) {
+      window.history.pushState({ page, subtab }, '', targetUrl);
+    }
+  }
+
+  refreshAllNavbars();
 };
+
+window.handleUrlRoute = async function () {
+  const rawPath = window.location.pathname.toLowerCase().trim();
+  const path = (rawPath.length > 1 && rawPath.endsWith('/')) ? rawPath.slice(0, -1) : rawPath;
+
+  if (path === '/' || path === '/home' || path === '/store') {
+    window.navigate('store', null, false);
+    renderStore();
+  } else if (path === '/admin' || path === '/admin/overview') {
+    if (isLoggedIn() && !isAdmin()) {
+      toast('Access denied: Admins only', 'error');
+      window.navigate('store', null, false);
+    } else {
+      window.navigate('admin', 'overview', false);
+      if (isLoggedIn()) await refreshAdminPage();
+    }
+  } else if (path === '/clients' || path === '/admin/clients' || path === '/admin/users') {
+    if (isLoggedIn() && !isAdmin()) {
+      toast('Access denied: Admins only', 'error');
+      window.navigate('store', null, false);
+    } else {
+      window.navigate('admin', 'users', false);
+      if (isLoggedIn()) {
+        await refreshAdminPage();
+        renderAdminUsers();
+      }
+    }
+  } else if (path === '/admin/products') {
+    if (isLoggedIn() && !isAdmin()) {
+      toast('Access denied: Admins only', 'error');
+      window.navigate('store', null, false);
+    } else {
+      window.navigate('admin', 'products', false);
+      if (isLoggedIn()) await refreshAdminPage();
+    }
+  } else if (path === '/admin/orders') {
+    if (isLoggedIn() && !isAdmin()) {
+      toast('Access denied: Admins only', 'error');
+      window.navigate('store', null, false);
+    } else {
+      window.navigate('admin', 'orders', false);
+      if (isLoggedIn()) {
+        await refreshAdminPage();
+        renderAdminOrders();
+      }
+    }
+  } else if (path === '/admin/netflix') {
+    if (isLoggedIn() && !isAdmin()) {
+      toast('Access denied: Admins only', 'error');
+      window.navigate('store', null, false);
+    } else {
+      window.navigate('admin', 'netflix', false);
+    }
+  } else if (path === '/admin/settings') {
+    if (isLoggedIn() && !isAdmin()) {
+      toast('Access denied: Admins only', 'error');
+      window.navigate('store', null, false);
+    } else {
+      window.navigate('admin', 'settings', false);
+    }
+  } else if (path === '/orders' || path === '/my-orders') {
+    if (isAdmin()) {
+      window.navigate('admin', 'orders', false);
+      if (isLoggedIn()) {
+        await refreshAdminPage();
+        renderAdminOrders();
+      }
+    } else {
+      window.navigate('orders', null, false);
+      renderOrderHistory();
+    }
+  } else if (path === '/topup' || path === '/balance') {
+    window.navigate('topup', null, false);
+    renderTopup();
+  } else if (path === '/login') {
+    window.navigate('login', null, false);
+  } else if (path === '/register') {
+    window.navigate('register', null, false);
+  } else if (path === '/forgot-password') {
+    window.navigate('forgot-password', null, false);
+  } else {
+    window.navigate('store', null, false);
+    renderStore();
+  }
+};
+
+window.addEventListener('popstate', () => {
+  window.handleUrlRoute();
+});
 
 /* ============================================================
    NAVBAR
@@ -258,6 +386,7 @@ function renderNavbar(id) {
     ? currentUser.profile.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2)
     : '';
   const balance = currentUser?.profile?.balance ?? 0;
+  const curPath = window.location.pathname.toLowerCase();
 
   el.innerHTML = `
     <nav class="navbar">
@@ -266,10 +395,16 @@ function renderNavbar(id) {
         <div class="nav-right">
           ${currentUser ? `
             <ul class="nav-links">
-              <li><a href="#" onclick="event.preventDefault();navigate('store');renderStore()">Store</a></li>
-              ${!isAdmin() ? `<li><a href="#" onclick="event.preventDefault();navigate('orders');renderOrderHistory()">My Orders</a></li>` : ''}
-              ${isAdmin() ? `<li><a href="#" onclick="event.preventDefault();refreshAdminPage()">Admin</a></li>` : ''}
-              ${!isAdmin() ? `<li><a href="#" onclick="event.preventDefault();navigate('topup');renderTopup()" style="color:var(--gold-light);font-weight:600;">+ Top Up</a></li>` : ''}
+              <li><a href="/home" class="${(curPath==='/home'||curPath==='/store'||curPath==='/')?'active-nav':''}" onclick="event.preventDefault();navigate('store');renderStore();">Home</a></li>
+              ${isAdmin() ? `
+                <li><a href="/admin" class="${curPath==='/admin'?'active-nav':''}" onclick="event.preventDefault();navigate('admin','overview')">Overview</a></li>
+                <li><a href="/clients" class="${curPath==='/clients'?'active-nav':''}" onclick="event.preventDefault();navigate('clients')">Clients</a></li>
+                <li><a href="/admin/orders" class="${curPath==='/admin/orders'?'active-nav':''}" onclick="event.preventDefault();navigate('admin','orders')">Orders</a></li>
+                <li><a href="/admin/products" class="${curPath==='/admin/products'?'active-nav':''}" onclick="event.preventDefault();navigate('admin','products')">Products</a></li>
+              ` : `
+                <li><a href="/orders" class="${curPath==='/orders'?'active-nav':''}" onclick="event.preventDefault();navigate('orders');renderOrderHistory();">My Orders</a></li>
+                <li><a href="/topup" class="${curPath==='/topup'?'active-nav':''}" onclick="event.preventDefault();navigate('topup');renderTopup();" style="color:var(--gold-light);font-weight:600;">+ Top Up</a></li>
+              `}
             </ul>
             <span class="badge-role ${roleCls[currentUser.profile.role] || 'badge-client'}">${currentUser.profile.role}</span>
             ${!isAdmin() ? `
@@ -923,7 +1058,7 @@ let editingProductId    = null;
 let stockModalProductId = null;
 
 async function refreshAdminPage() {
-  navigate('admin'); renderNavbar('admin-nav');
+  renderNavbar('admin-nav');
   const [stats, prods] = await Promise.all([fetchProfileStats(), fetchProducts()]);
   products = prods;
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
@@ -1458,14 +1593,26 @@ window.copyTopupField = function (text) {
   navigator.clipboard.writeText(text).then(() => toast('Copied! 📋', 'success'));
 };
 
-window.switchAdminTab = function (tab) {
+window.switchAdminTab = function (tab, pushHistory = true) {
   document.querySelectorAll('.admin-panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.admin-nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('panel-' + tab)?.classList.add('active');
   document.getElementById('tab-' + tab)?.classList.add('active');
   if (tab === 'orders') renderAdminOrders();
+  if (tab === 'users') renderAdminUsers();
   if (tab === 'settings') renderAdminSettings();
   if (tab === 'netflix') renderNetflixHistory();
+
+  if (pushHistory) {
+    let path = '/admin';
+    if (tab === 'users') path = '/clients';
+    else if (tab !== 'overview') path = '/admin/' + tab;
+    if (window.location.pathname !== path) {
+      window.history.pushState({ page: 'admin', subtab: tab }, '', path);
+    }
+  }
+
+  refreshAllNavbars();
 };
 
 /* ============================================================
@@ -2384,18 +2531,18 @@ async function init() {
     if (event === 'INITIAL_SESSION') return;
     
     if (session) {
-      // If we are currently in the middle of an OTP reset, do not redirect them away yet
       if (document.getElementById('page-forgot-password').classList.contains('active')) return;
       
       const user = await loadUserProfile(session.user);
       if (user) {
         toast('Welcome, ' + user.profile.name + '! 👋', 'success');
         refreshAllNavbars();
-        if (isAdmin()) { await refreshAdminPage(); navigate('admin'); }
-        else { renderStore(); navigate('store'); setTimeout(() => { spawnParticles(); initScrollReveal(); }, 200); }
+        await handleUrlRoute();
       }
     } else {
-      currentUser = null; refreshAllNavbars(); navigate('store');
+      currentUser = null;
+      refreshAllNavbars();
+      await handleUrlRoute();
     }
     
     if (loadingEl && loadingEl.parentNode) { loadingEl.style.opacity = '0'; setTimeout(() => loadingEl.remove(), 300); }
@@ -2407,11 +2554,11 @@ async function init() {
       const user = await loadUserProfile(session.user);
       if (user) {
         refreshAllNavbars();
-        if (isAdmin()) { await refreshAdminPage(); navigate('admin'); }
-        else { renderStore(); navigate('store'); setTimeout(() => { spawnParticles(); initScrollReveal(); }, 200); }
       }
     }
   }
+
+  await handleUrlRoute();
 
   if (loadingEl && loadingEl.parentNode) { loadingEl.style.opacity = '0'; setTimeout(() => loadingEl.remove(), 300); }
 }
